@@ -1,7 +1,19 @@
-Chapter 2 R scripts:
+Chapter 2 FIGURES AND STATISTICS
 
+################################################################################
+# FIGURE 2.6
+################################################################################
 
 #### GENERATING BARPLOT OF ALL PHYLA FROM ALL SAMPLES 
+
+#Load libraries
+
+library(ggplot2)
+library(reshape2)
+library(RColorBrewer)
+library(vegan)
+library(grid)
+library(randomcoloR)
 
 #Read in data
 data <- read.csv(file = "OTUs_PHYLA.txt", header=T, sep="\t")
@@ -13,12 +25,11 @@ melted_data = melt(data, id = c("Sample"))
 melted_data$Sample <- factor(melted_data$Sample,levels=unique(melted_data$Sample))
 
 #Making a palette with distinctive colours
-library(randomcoloR)
-n <- 22
+n <- 12
 palette <- distinctColorPalette(n)
 
 #Generating plot
-barplot = ggplot(conserved_melted_data, aes(x = Sample, fill = forcats::fct_rev(variable), y = value)) + 
+barplot = ggplot(melted_data, aes(x = Sample, fill = forcats::fct_rev(variable), y = value)) + 
   geom_bar(stat = "identity") + 
   theme(panel.background = element_blank(), axis.text.x = element_text(angle = 90, size = 7, colour = "black", vjust = 0.5, hjust = 1), 
         axis.title.y = element_text(size = 10), legend.title = element_text(size = 10), 
@@ -29,42 +40,11 @@ barplot = ggplot(conserved_melted_data, aes(x = Sample, fill = forcats::fct_rev(
 
 #Display plot
 barplot
----------------------------------------------------------------------------------------------------------------------------------------
-#GENERATING BARPLOT FOR DOMINANT ORDERS and Conserved OTUs
 
-library(ggplot2)
-library(reshape2)
-library(RColorBrewer)
-library(vegan)
-library(grid)
+################################################################################
+# FIGURE 2.7 (and Table A3)
+################################################################################
 
-#Read in data
-data <- read.csv(file = "Orders.txt", header=T, sep="\t")   #### (or Conserved_OTUs)
-
-#convert data frame from a "wide" format to a "long" format
-melted_data = melt(data, id = c("Sample"))
-
-#Keep samples ordered the way they're ordered in the data
-melted_data$Sample <- factor(melted_data$Sample,levels=unique(melted_data$Sample))
-
-#Making a palette with distinctive colours
-n <- 21
-qual_col_pals = brewer.pal.info[brewer.pal.info$category == 'qual',]
-col_vector = unlist(mapply(brewer.pal, qual_col_pals$maxcolors, rownames(qual_col_pals)))
-
-#Generating plot
-
-barplot = ggplot(melted_data, aes(x = Sample, fill = forcats::fct_rev(variable), y = value)) + 
-  geom_bar(stat = "identity", colour = "black") + 
-  theme(panel.background = element_blank(),axis.text.x = element_text(angle = 90, size = 14, colour = "black", vjust = 0.5, hjust = 1), 
-        axis.title.y = element_text(size = 16), legend.title = element_text(size = 16), 
-        axis.text.y = element_text(colour = "black", size = 12, face = "bold")) + 
-  scale_y_continuous(expand = c(0,0)) + 
-  scale_fill_manual(values = col_vector) +
-  labs(x = "", y = "Relative Abundance (%)", fill = "OTU")
-
-barplot
----------------------------------------------------------------------------------------------------------------------------------------
 #### GENERATING NMDS PLOT (2D)
 
 #Load libraries
@@ -153,7 +133,50 @@ ano <- anosim(nums_matrix, abund$Group, distance = "bray", permutations = 9999)
 
 cat("Microbialites vs Water", "\tR-value:\t", ano$statistic,
     "\tP-value:\t", ano$signif, "\n")
----------------------------------------------------------------------------------------------------------------------------------------
+
+################################################################################
+# FIGURE 2.8A
+################################################################################
+
+#GENERATING BARPLOT FOR DOMINANT ORDERS
+
+library(ggplot2)
+library(reshape2)
+library(RColorBrewer)
+library(vegan)
+library(grid)
+
+#Read in data
+data <- read.csv(file = "Orders.txt", header=T, sep="\t")
+
+#convert data frame from a "wide" format to a "long" format
+melted_data = melt(data, id = c("Sample"))
+
+#Keep samples ordered the way they're ordered in the data
+melted_data$Sample <- factor(melted_data$Sample,levels=unique(melted_data$Sample))
+
+#Making a palette with distinctive colours
+n <- 21
+qual_col_pals = brewer.pal.info[brewer.pal.info$category == 'qual',]
+col_vector = unlist(mapply(brewer.pal, qual_col_pals$maxcolors, rownames(qual_col_pals)))
+
+#Generating plot
+
+barplot = ggplot(melted_data, aes(x = Sample, fill = forcats::fct_rev(variable), y = value)) + 
+  geom_bar(stat = "identity", colour = "black") + 
+  theme(panel.background = element_blank(),axis.text.x = element_text(angle = 90, size = 14, colour = "black", vjust = 0.5, hjust = 1), 
+        axis.title.y = element_text(size = 16), legend.title = element_text(size = 16), 
+        axis.text.y = element_text(colour = "black", size = 12, face = "bold")) + 
+  scale_y_continuous(expand = c(0,0)) + 
+  scale_fill_manual(values = col_vector) +
+  labs(x = "", y = "Relative Abundance (%)", fill = "OTU")
+
+barplot
+
+################################################################################
+# FIGURE 2.8B
+################################################################################
+
 #### GENERATE SHANNON PLOT (DIVERSITY INDEX)
 
 # Load libraries
@@ -186,7 +209,7 @@ shan_plot <- ggplot(scores_df, aes(x=Location, y=Shannon, fill=Location)) +
 
 shan_plot
 ---------------------------------------------------------------------------------------------------------------------------------------
-#### CALCULATE SHANNON INDEX (PER SAMPLE)
+#### CALCULATE SHANNON INDEX (PER SAMPLE; TABLE 2.4)
 
 # Load libraries
 library(vegan)
@@ -207,6 +230,13 @@ scores_df$Shannon <- shan
 
 # View Shannon index per sample
 print(scores_df)
+
+# Kruskal-Wallis test: does Shannon differ among West, South, East and water?
+kruskal.test(Shannon ~ Location, data = scores_df)
+
+# If p < 0.05, pairwise comparisons with Bonferroni correction
+pairwise.wilcox.test(scores_df$Shannon, scores_df$Location,
+                     p.adjust.method = "bonferroni")
 ---------------------------------------------------------------------------------------------------------------------------------------
 # Spearman's Rank Correlation
 # Relationship between nubbin mass and Shannon diversity
@@ -265,7 +295,11 @@ print(spearman_result)
 cat("\n")
 cat("Spearman's rho =", round(spearman_result$estimate, 3), "\n")
 cat("P-value =", signif(spearman_result$p.value, 3), "\n")
----------------------------------------------------------------------------------------------------------------------------------------
+
+################################################################################
+# FIGURE 2.8C
+################################################################################
+
 #GENERATING CCA PLOT
 
 library(ggplot2)
@@ -550,3 +584,42 @@ fitted_NMDS <- ggplot() +
 
 # Display plot
 fitted_NMDS
+
+################################################################################
+# FIGURE 2.9
+################################################################################
+
+#GENERATING BARPLOT FOR Conserved OTUs
+
+library(ggplot2)
+library(reshape2)
+library(RColorBrewer)
+library(vegan)
+library(grid)
+
+#Read in data
+data <- read.csv(file = "Conserved_OTUs.txt", header=T, sep="\t")
+
+#convert data frame from a "wide" format to a "long" format
+melted_data = melt(data, id = c("Sample"))
+
+#Keep samples ordered the way they're ordered in the data
+melted_data$Sample <- factor(melted_data$Sample,levels=unique(melted_data$Sample))
+
+#Making a palette with distinctive colours
+n <- 21
+qual_col_pals = brewer.pal.info[brewer.pal.info$category == 'qual',]
+col_vector = unlist(mapply(brewer.pal, qual_col_pals$maxcolors, rownames(qual_col_pals)))
+
+#Generating plot
+
+barplot = ggplot(melted_data, aes(x = Sample, fill = forcats::fct_rev(variable), y = value)) + 
+  geom_bar(stat = "identity", colour = "black") + 
+  theme(panel.background = element_blank(),axis.text.x = element_text(angle = 90, size = 14, colour = "black", vjust = 0.5, hjust = 1), 
+        axis.title.y = element_text(size = 16), legend.title = element_text(size = 16), 
+        axis.text.y = element_text(colour = "black", size = 12, face = "bold")) + 
+  scale_y_continuous(expand = c(0,0)) + 
+  scale_fill_manual(values = col_vector) +
+  labs(x = "", y = "Relative Abundance (%)", fill = "OTU")
+
+barplot
